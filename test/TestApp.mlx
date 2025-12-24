@@ -1,0 +1,496 @@
+(* Test app to verify ergonomic bindings *)
+open React_native
+
+(* Browser alert for web fallback *)
+external windowAlert : string -> unit = "alert" [@@mel.scope "window"]
+
+(* Styles *)
+let containerStyle = Style.style
+  ~flex:1.0
+  ~backgroundColor:(Color.rgb ~r:240 ~g:240 ~b:245)
+  ()
+
+let headerStyle = Style.viewStyle
+  ~padding:(Style.dp 20.0)
+  ~backgroundColor:Color.white
+  ~boxShadow:"0px 2px 4px rgba(0, 0, 0, 0.1)"
+  ()
+
+let titleStyle = Style.textStyle
+  ~fontSize:24.0
+  ~fontWeight:`bold
+  ~color:Color.black
+  ()
+
+let subtitleStyle = Style.textStyle
+  ~fontSize:14.0
+  ~color:(Color.rgb ~r:100 ~g:100 ~b:100)
+  ~marginTop:(Style.dp 4.0)
+  ()
+
+let sectionStyle = Style.viewStyle
+  ~padding:(Style.dp 16.0)
+  ()
+
+let sectionTitleStyle = Style.textStyle
+  ~fontSize:18.0
+  ~fontWeight:`_600
+  ~color:(Color.rgb ~r:50 ~g:50 ~b:50)
+  ~marginBottom:(Style.dp 12.0)
+  ()
+
+let cardStyle = Style.viewStyle
+  ~backgroundColor:Color.white
+  ~borderRadius:12.0
+  ~padding:(Style.dp 16.0)
+  ~boxShadow:"0px 2px 4px rgba(0, 0, 0, 0.1)"
+  ~marginBottom:(Style.dp 12.0)
+  ()
+
+let rowStyle = Style.viewStyle
+  ~flexDirection:`row
+  ~alignItems:`center
+  ~marginBottom:(Style.dp 12.0)
+  ()
+
+let inputStyle = Style.style
+  ~flex:1.0
+  ~borderWidth:1.0
+  ~borderColor:(Color.rgb ~r:200 ~g:200 ~b:200)
+  ~borderRadius:8.0
+  ~padding:(Style.dp 12.0)
+  ~fontSize:16.0
+  ()
+
+let buttonRowStyle = Style.viewStyle
+  ~flexDirection:`row
+  ~justifyContent:`spaceAround
+  ~marginTop:(Style.dp 16.0)
+  ()
+
+let imageStyle = Style.style
+  ~width:(Style.dp 100.0)
+  ~height:(Style.dp 100.0)
+  ~borderRadius:8.0
+  ~marginRight:(Style.dp 12.0)
+  ()
+
+let labelStyle = Style.textStyle
+  ~fontSize:14.0
+  ~color:(Color.rgb ~r:80 ~g:80 ~b:80)
+  ~marginBottom:(Style.dp 4.0)
+  ()
+
+let valueStyle = Style.textStyle
+  ~fontSize:16.0
+  ~color:Color.black
+  ()
+
+let infoRowStyle = Style.viewStyle
+  ~flexDirection:`row
+  ~justifyContent:`spaceBetween
+  ~paddingVertical:(Style.dp 8.0)
+  ~borderBottomWidth:StyleSheet.hairlineWidth
+  ~borderBottomColor:(Color.rgb ~r:230 ~g:230 ~b:230)
+  ()
+
+let codeStyle = Style.style
+  ~fontFamily:"monospace"
+  ~fontSize:12.0
+  ~color:(Color.rgb ~r:100 ~g:100 ~b:100)
+  ~backgroundColor:(Color.rgb ~r:245 ~g:245 ~b:245)
+  ~padding:(Style.dp 4.0)
+  ~borderRadius:4.0
+  ()
+
+(* Helper component for info rows *)
+let infoRow ~label ~value =
+  <View style=infoRowStyle>
+    <Text style=labelStyle>(React.string label)</Text>
+    <Text style=codeStyle>(React.string value)</Text>
+  </View>
+
+(* Main Component *)
+let make () =
+  let (text, setText) = React.useState (fun () -> "") in
+  let (switchValue, setSwitchValue) = React.useState (fun () -> false) in
+  let (loading, setLoading) = React.useState (fun () -> false) in
+  let (modalVisible, setModalVisible) = React.useState (fun () -> false) in
+  let (clipboardText, setClipboardText) = React.useState (fun () -> "") in
+  let dimensions = Dimensions.useWindowDimensions () in
+  let colorScheme = Appearance.useColorScheme () in
+
+  let handlePress _ =
+    setLoading (fun _ -> true);
+    ignore (Js.Global.setTimeout ~f:(fun () -> setLoading (fun _ -> false)) 1500)
+  in
+
+  let handleAlert _ =
+    if Platform.os = `web then
+      (* react-native-web doesn't implement Alert, use browser alert *)
+      windowAlert "Hello!\n\nThis is an alert from Melange React Native"
+    else
+      Alert.alert
+        ~title:"Hello!"
+        ~message:"This is an alert from Melange React Native"
+        ~buttons:[|
+          Alert.button ~text:"Cancel" ~style:`cancel ();
+          Alert.button ~text:"OK" ~onPress:(fun () -> Js.log "OK pressed") ();
+        |]
+        ()
+  in
+
+  let handleShare _ =
+    let _ = Share.share
+      (Share.content ~message:"Check out Melange React Native bindings!" ~title:"Share" ())
+      ()
+    in ()
+  in
+
+  let handleCopyToClipboard _ =
+    Clipboard.setString "Copied from Melange RN!";
+    setClipboardText (fun _ -> "Copied!")
+  in
+
+  let handleOpenUrl _ =
+    let _ = Linking.openURL "https://melange.re" in ()
+  in
+
+  <SafeAreaView style=containerStyle>
+    <StatusBar barStyle=StatusBar.barStyleDarkContent />
+    <ScrollView>
+      (* Header *)
+      <View style=headerStyle>
+        <Text style=titleStyle>(React.string "Melange React Native")</Text>
+        <Text style=subtitleStyle>
+          (React.string "Ergonomic OCaml bindings for React Native")
+        </Text>
+      </View>
+
+      (* Platform & Dimensions Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "Platform & Dimensions")</Text>
+        <View style=cardStyle>
+          (infoRow ~label:"Platform.os" ~value:(if Platform.os = `web then "web" else "native"))
+          (infoRow ~label:"Window width" ~value:(string_of_float dimensions.width))
+          (infoRow ~label:"Window height" ~value:(string_of_float dimensions.height))
+          (infoRow ~label:"PixelRatio" ~value:(string_of_float (PixelRatio.get ())))
+          (infoRow ~label:"Font scale" ~value:(string_of_float (PixelRatio.getFontScale ())))
+          (infoRow ~label:"Color scheme" ~value:(
+            match Js.Nullable.toOption colorScheme with
+            | Some `light -> "light"
+            | Some `dark -> "dark"
+            | None -> "null"
+          ))
+          (infoRow ~label:"Hairline width" ~value:(string_of_float StyleSheet.hairlineWidth))
+        </View>
+      </View>
+
+      (* Image Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "Image & ImageBackground")</Text>
+        <View style=cardStyle>
+          <View style=rowStyle>
+            <Image
+              style=imageStyle
+              source=(Image.Source.fromUri "https://picsum.photos/200")
+              resizeMode=`cover
+            />
+            <View style=(Style.viewStyle ~flex:1.0 ())>
+              <Text style=labelStyle>(React.string "Remote Image")</Text>
+              <Text style=valueStyle>(React.string "Loaded from picsum.photos")</Text>
+            </View>
+          </View>
+          <ImageBackground
+            source=(Image.Source.fromUri "https://picsum.photos/400/100")
+            style=(Style.viewStyle ~height:(Style.dp 80.0) ~justifyContent:`center ~alignItems:`center ~borderRadius:8.0 ~overflow:`hidden ())
+            resizeMode=`cover
+          >
+            <Text style=(Style.textStyle ~color:Color.white ~fontSize:18.0 ~fontWeight:`bold ())>
+              (React.string "ImageBackground")
+            </Text>
+          </ImageBackground>
+        </View>
+      </View>
+
+      (* Input Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "TextInput")</Text>
+        <View style=cardStyle>
+          <Text style=labelStyle>(React.string "Enter some text:")</Text>
+          <TextInput
+            style=inputStyle
+            value=text
+            onChangeText=(fun t -> setText (fun _ -> t))
+            placeholder="Type here..."
+            placeholderTextColor=(Color.rgb ~r:150 ~g:150 ~b:150)
+          />
+          (if String.length text > 0 then
+            <Text style=(Style.textStyle ~marginTop:(Style.dp 8.0) ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ())>
+              (React.string ("You typed: " ^ text ^ " (" ^ string_of_int (String.length text) ^ " chars)"))
+            </Text>
+          else
+            React.null)
+        </View>
+      </View>
+
+      (* Switch Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "Switch")</Text>
+        <View style=cardStyle>
+          <View style=rowStyle>
+            <Text style=(Style.textStyle ~flex:1.0 ~fontSize:16.0 ())>
+              (React.string "Enable notifications")
+            </Text>
+            <Switch
+              value=switchValue
+              onValueChange=(fun v -> setSwitchValue (fun _ -> v))
+              trackColor=(Switch.trackColor ~true_:(Color.rgb ~r:76 ~g:175 ~b:80) ())
+            />
+          </View>
+          <Text style=(Style.textStyle ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ())>
+            (React.string (if switchValue then "Notifications are ON" else "Notifications are OFF"))
+          </Text>
+        </View>
+      </View>
+
+      (* Touchables Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "Touchables")</Text>
+        <View style=cardStyle>
+          (if loading then
+            <View style=(Style.viewStyle ~alignItems:`center ~padding:(Style.dp 20.0) ())>
+              <ActivityIndicator size=`large color=(Color.rgb ~r:33 ~g:150 ~b:243) />
+              <Text style=(Style.textStyle ~marginTop:(Style.dp 8.0) ())>
+                (React.string "Loading...")
+              </Text>
+            </View>
+          else
+            <View>
+              <Button
+                title="Button (shows loading)"
+                onPress=handlePress
+                color=(Color.rgb ~r:33 ~g:150 ~b:243)
+              />
+              <View style=buttonRowStyle>
+                <TouchableOpacity
+                  onPress=(fun _ -> Js.log "TouchableOpacity pressed")
+                  style=(Style.viewStyle
+                    ~backgroundColor:(Color.rgb ~r:76 ~g:175 ~b:80)
+                    ~padding:(Style.dp 12.0)
+                    ~borderRadius:8.0
+                    ())
+                >
+                  <Text style=(Style.textStyle ~color:Color.white ~fontWeight:`_600 ())>
+                    (React.string "TouchableOpacity")
+                  </Text>
+                </TouchableOpacity>
+                <TouchableHighlight
+                  onPress=(fun _ -> Js.log "TouchableHighlight pressed")
+                  underlayColor=(Color.rgb ~r:200 ~g:200 ~b:200)
+                  style=(Style.viewStyle
+                    ~backgroundColor:(Color.rgb ~r:240 ~g:240 ~b:240)
+                    ~padding:(Style.dp 12.0)
+                    ~borderRadius:8.0
+                    ())
+                >
+                  <Text style=(Style.textStyle ~color:Color.black ~fontWeight:`_600 ())>
+                    (React.string "Highlight")
+                  </Text>
+                </TouchableHighlight>
+              </View>
+            </View>)
+        </View>
+      </View>
+
+      (* APIs Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "APIs")</Text>
+        <View style=cardStyle>
+          <Text style=(Style.textStyle ~marginBottom:(Style.dp 12.0) ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ())>
+            (React.string "Alert, Share, Clipboard, Linking, Modal")
+          </Text>
+          <View style=(Style.viewStyle ~flexDirection:`row ~flexWrap:`wrap ~gap:(Style.dp 8.0) ())>
+            <TouchableOpacity
+              onPress=handleAlert
+              style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:255 ~g:152 ~b:0) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+            >
+              <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>(React.string "Alert")</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress=handleShare
+              style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:156 ~g:39 ~b:176) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+            >
+              <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>(React.string "Share")</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress=handleCopyToClipboard
+              style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:0 ~g:150 ~b:136) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+            >
+              <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>
+                (React.string (if clipboardText = "" then "Copy" else clipboardText))
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress=handleOpenUrl
+              style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:63 ~g:81 ~b:181) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+            >
+              <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>(React.string "Open URL")</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress=(fun _ -> setModalVisible (fun _ -> true))
+              style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:233 ~g:30 ~b:99) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+            >
+              <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>(React.string "Modal")</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress=(fun _ -> Keyboard.dismiss ())
+              style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:96 ~g:125 ~b:139) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+            >
+              <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>(React.string "Dismiss KB")</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      (* FlatList Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "FlatList")</Text>
+        <View style=cardStyle>
+          <FlatList
+            data=[| "OCaml"; "Melange"; "React"; "Native"; "TypeSafe" |]
+            renderItem=(fun info ->
+              <View style=(Style.viewStyle ~padding:(Style.dp 12.0) ~backgroundColor:(Color.rgb ~r:250 ~g:250 ~b:250) ~marginBottom:(Style.dp 4.0) ~borderRadius:4.0 ())>
+                <Text>(React.string (string_of_int (info.index + 1) ^ ". " ^ info.item))</Text>
+              </View>
+            )
+            keyExtractor=(fun item index -> item ^ string_of_int index)
+          />
+        </View>
+      </View>
+
+      (* I18n & RTL Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "I18n & Internationalization")</Text>
+        <View style=cardStyle>
+          (infoRow ~label:"I18nManager.isRTL" ~value:(string_of_bool I18nManager.isRTL))
+          (infoRow ~label:"doLeftAndRightSwapInRTL" ~value:(string_of_bool I18nManager.doLeftAndRightSwapInRTL))
+        </View>
+      </View>
+
+      (* Interaction Manager Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "InteractionManager")</Text>
+        <View style=cardStyle>
+          <Text style=(Style.textStyle ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~marginBottom:(Style.dp 8.0) ())>
+            (React.string "Schedule work after interactions complete:")
+          </Text>
+          <TouchableOpacity
+            onPress=(fun _ ->
+              let cancellable = InteractionManager.runAfterInteractions (fun () ->
+                Js.log "Work scheduled after interactions!"
+              ) in
+              Js.log2 "Scheduled work, can cancel:" cancellable
+            )
+            style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:103 ~g:58 ~b:183) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+          >
+            <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>
+              (React.string "Run After Interactions")
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      (* Performance API Section *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "Performance API")</Text>
+        <View style=cardStyle>
+          <Text style=(Style.textStyle ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~marginBottom:(Style.dp 8.0) ())>
+            (React.string "High-resolution timing and performance monitoring:")
+          </Text>
+          <TouchableOpacity
+            onPress=(fun _ ->
+              let startMark = Performance.createMark "test-start" in
+              Js.log2 "Created mark:" startMark.name;
+              ignore (Js.Global.setTimeout ~f:(fun () ->
+                let _endMark = Performance.createMark "test-end" in
+                let measure = Performance.createMeasureBetween "test-duration" "test-start" "test-end" in
+                Js.log2 "Measurement duration:" measure.duration
+              ) 100)
+            )
+            style=(Style.viewStyle ~backgroundColor:(Color.rgb ~r:0 ~g:137 ~b:123) ~padding:(Style.dp 10.0) ~borderRadius:6.0 ())
+          >
+            <Text style=(Style.textStyle ~color:Color.white ~fontSize:14.0 ())>
+              (React.string "Run Performance Test")
+            </Text>
+          </TouchableOpacity>
+          (infoRow ~label:"performance.now()" ~value:(Printf.sprintf "%.2f ms" (Performance.now ())))
+        </View>
+      </View>
+
+      (* Available Modules *)
+      <View style=sectionStyle>
+        <Text style=sectionTitleStyle>(React.string "Available Modules (71 total)")</Text>
+        <View style=cardStyle>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~fontWeight:`bold ~color:(Color.rgb ~r:50 ~g:50 ~b:50) ~marginBottom:(Style.dp 4.0) ())>
+            (React.string "Components (25):")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~lineHeight:18.0 ~marginBottom:(Style.dp 8.0) ())>
+            (React.string "View, Text, Image, ImageBackground, ScrollView, FlatList, SectionList, VirtualizedList, TextInput, Button, Switch, TouchableOpacity, TouchableHighlight, TouchableWithoutFeedback, TouchableNativeFeedback, Pressable, Modal, ActivityIndicator, SafeAreaView, KeyboardAvoidingView, RefreshControl, StatusBar, DrawerLayoutAndroid, InputAccessoryView, ProgressBarAndroid")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~fontWeight:`bold ~color:(Color.rgb ~r:50 ~g:50 ~b:50) ~marginBottom:(Style.dp 4.0) ())>
+            (React.string "Core APIs (30):")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~lineHeight:18.0 ~marginBottom:(Style.dp 8.0) ())>
+            (React.string "Platform, Dimensions, PixelRatio, StyleSheet, Alert, Keyboard, Linking, Share, Clipboard, Vibration, AppState, BackHandler, Appearance, AccessibilityInfo, Animated, Easing, LayoutAnimation, PanResponder, I18nManager, InteractionManager, Settings, Systrace, LogBox, DevSettings, NativeEventEmitter, AppRegistry, NativeModules, UIManager, Performance, PerformanceObserver")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~fontWeight:`bold ~color:(Color.rgb ~r:50 ~g:50 ~b:50) ~marginBottom:(Style.dp 4.0) ())>
+            (React.string "Platform-Specific (5):")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~lineHeight:18.0 ~marginBottom:(Style.dp 8.0) ())>
+            (React.string "ToastAndroid, ActionSheetIOS, PermissionsAndroid, DynamicColorIOS, PlatformColor")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~fontWeight:`bold ~color:(Color.rgb ~r:50 ~g:50 ~b:50) ~marginBottom:(Style.dp 4.0) ())>
+            (React.string "Types & Utilities (9):")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~lineHeight:18.0 ~marginBottom:(Style.dp 8.0) ())>
+            (React.string "Style, Color, Event, Accessibility, Role, Rect, Web, Global, AnimationFrame, IntersectionObserver")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~fontWeight:`bold ~color:(Color.rgb ~r:50 ~g:50 ~b:50) ~marginBottom:(Style.dp 4.0) ())>
+            (React.string "Hooks (2):")
+          </Text>
+          <Text style=(Style.textStyle ~fontSize:11.0 ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~lineHeight:18.0 ())>
+            (React.string "useWindowDimensions, useColorScheme")
+          </Text>
+        </View>
+      </View>
+
+      <View style=(Style.viewStyle ~height:(Style.dp 40.0) ()) />
+
+    </ScrollView>
+
+    (* Modal *)
+    <Modal
+      visible=modalVisible
+      animationType=`slide
+      transparent=true
+      onRequestClose=(fun () -> setModalVisible (fun _ -> false))
+    >
+      <View style=(Style.viewStyle ~flex:1.0 ~justifyContent:`center ~alignItems:`center ~backgroundColor:(Color.rgba ~r:0 ~g:0 ~b:0 ~a:0.5) ())>
+        <View style=(Style.viewStyle ~backgroundColor:Color.white ~borderRadius:16.0 ~padding:(Style.dp 24.0) ~width:(Style.dp 300.0) ~boxShadow:"0px 4px 20px rgba(0, 0, 0, 0.25)" ())>
+          <Text style=(Style.textStyle ~fontSize:20.0 ~fontWeight:`bold ~marginBottom:(Style.dp 12.0) ())>
+            (React.string "Modal Example")
+          </Text>
+          <Text style=(Style.textStyle ~color:(Color.rgb ~r:100 ~g:100 ~b:100) ~marginBottom:(Style.dp 20.0) ())>
+            (React.string "This is a modal dialog using the Modal component with slide animation.")
+          </Text>
+          <Button
+            title="Close Modal"
+            onPress=(fun _ -> setModalVisible (fun _ -> false))
+            color=(Color.rgb ~r:233 ~g:30 ~b:99)
+          />
+        </View>
+      </View>
+    </Modal>
+  </SafeAreaView>
+[@@react.component]

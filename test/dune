@@ -1,0 +1,6 @@
+(melange.emit
+ (target output)
+ (alias test)
+ (libraries react_native)
+ (module_systems es6)
+ (preprocess (pps melange.ppx reason-react-ppx)))

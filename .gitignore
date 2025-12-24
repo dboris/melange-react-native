@@ -1,0 +1,34 @@
+# Dune build directory
+_build/
+_opam/
+
+# Editor files
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.sublime-*
+
+# OCaml/opam files
+*.install
+*.merlin
+.merlin
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local environment
+.envrc
+.direnv/
+
+# Test artifacts
+*.output
+*.diff
+
+# Generated files
+*.exe
+
+node_modules/
+dist/
