@@ -1,5 +1,7 @@
 (** Modal component - presents content above an enclosing view *)
 
+include NativeElement
+
 type animationType = [ `none | `slide | `fade ]
 
 type presentationStyle =
@@ -16,6 +18,7 @@ type orientationChangeEventPayload = {
 type orientationChangeEvent = < nativeEvent: orientationChangeEventPayload > Js.t
 
 external make :
+  ?ref:NativeElement.ref ->
   ?visible:bool ->
   ?animationType:animationType ->
   ?transparent:bool ->

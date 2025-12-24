@@ -1,8 +1,11 @@
 (** ActivityIndicator component - loading spinner *)
 
+include NativeElement
+
 type size = [ `small | `large ]
 
 external make :
+  ?ref:NativeElement.ref ->
   ?animating:bool ->
   ?color:Color.t ->
   ?size:size ->

@@ -1,5 +1,7 @@
 (** View component - the fundamental building block for UI *)
 
+include NativeElement
+
 (** Edge insets for hit slop *)
 type edgeInsets
 
@@ -24,6 +26,7 @@ type pointerEvents =
   | `boxOnly ]
 
 external make :
+  ?ref:NativeElement.ref ->
   (* Accessibility props *)
   ?accessibilityActions:Accessibility.actionInfo array ->
   ?accessibilityElementsHidden:bool ->

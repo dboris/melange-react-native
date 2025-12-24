@@ -1,6 +1,9 @@
 (** SafeAreaView component - renders content within safe area boundaries *)
 
+include NativeElement
+
 external make :
+  ?ref:NativeElement.ref ->
   (* View props *)
   ?accessibilityActions:Accessibility.actionInfo array ->
   ?accessibilityElementsHidden:bool ->

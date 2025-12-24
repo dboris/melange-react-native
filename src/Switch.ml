@@ -1,5 +1,7 @@
 (** Switch component - toggle switch *)
 
+include NativeElement
+
 type trackColor
 
 external trackColor :
@@ -9,6 +11,7 @@ external trackColor :
   trackColor = "" [@@mel.obj]
 
 external make :
+  ?ref:NativeElement.ref ->
   ?value:bool ->
   ?onValueChange:(bool -> unit) ->
   ?disabled:bool ->

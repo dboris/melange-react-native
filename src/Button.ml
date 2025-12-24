@@ -1,6 +1,9 @@
 (** Button component - basic button *)
 
+include NativeElement
+
 external make :
+  ?ref:NativeElement.ref ->
   title:string ->
   onPress:(Event.pressEvent -> unit) ->
   ?accessibilityActions:Accessibility.actionInfo array ->

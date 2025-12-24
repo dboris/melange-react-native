@@ -1,5 +1,7 @@
 (** Image component - for displaying images *)
 
+include NativeElement
+
 type cache =
   [ `default
   | `reload
@@ -72,6 +74,7 @@ type progressEventPayload = {
 type progressEvent = < nativeEvent: progressEventPayload > Js.t
 
 external make :
+  ?ref:NativeElement.ref ->
   source:Source.t ->
   ?accessibilityLabel:string ->
   ?accessible:bool ->

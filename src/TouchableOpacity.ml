@@ -1,6 +1,9 @@
 (** TouchableOpacity component - touch with opacity feedback *)
 
+include NativeElement
+
 external make :
+  ?ref:NativeElement.ref ->
   (* TouchableOpacity specific props *)
   ?activeOpacity:float ->
   ?focusedOpacity:float ->

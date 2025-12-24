@@ -1,5 +1,7 @@
 (** Text component - for displaying text *)
 
+include NativeElement
+
 type ellipsizeMode = [ `clip | `head | `middle | `tail ]
 type textBreakStrategy = [ `simple | `highQuality | `balanced ]
 type android_hyphenationFrequency = [ `normal | `none | `full | `high | `balanced ]
@@ -15,6 +17,7 @@ let lineBreakHangulWord = "hangul-word"
 let lineBreakPushOut = "push-out"
 
 external make :
+  ?ref:NativeElement.ref ->
   (* Accessibility props *)
   ?accessibilityActions:Accessibility.actionInfo array ->
   ?accessibilityHint:string ->

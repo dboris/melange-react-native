@@ -1,5 +1,7 @@
 (** TextInput component - for user text input *)
 
+include NativeElement
+
 (** Selection range *)
 type selection
 
@@ -57,6 +59,7 @@ type inputMode = [ `none | `text | `decimal | `numeric | `tel | `search | `email
 type submitBehavior = [ `submit | `blurAndSubmit | `newline ]
 
 external make :
+  ?ref:NativeElement.ref ->
   (* TextInput props *)
   ?allowFontScaling:bool ->
   ?autoCapitalize:autoCapitalize ->

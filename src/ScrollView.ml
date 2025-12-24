@@ -1,5 +1,7 @@
 (** ScrollView component - scrollable container *)
 
+include NativeElement
+
 type contentOffset
 
 external contentOffset : x:float -> y:float -> contentOffset = "" [@@mel.obj]
@@ -14,6 +16,7 @@ type overScrollMode = [ `always | `never | `auto ]
 type snapToAlignment = [ `start | `center | `_end ]
 
 external make :
+  ?ref:NativeElement.ref ->
   (* ScrollView props *)
   ?alwaysBounceHorizontal:bool ->
   ?alwaysBounceVertical:bool ->

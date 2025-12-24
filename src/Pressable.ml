@@ -1,5 +1,7 @@
 (** Pressable component - modern touchable with interaction state *)
 
+include NativeElement
+
 type rippleConfig
 
 external rippleConfig :
@@ -17,6 +19,7 @@ type interactionState = {
 }
 
 external make :
+  ?ref:NativeElement.ref ->
   (* Pressable props *)
   ?android_disableSound:bool ->
   ?android_ripple:rippleConfig ->

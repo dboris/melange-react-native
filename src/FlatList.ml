@@ -1,5 +1,7 @@
 (** FlatList component - performant list rendering *)
 
+include NativeElement
+
 type 'item renderItemInfo = {
   item: 'item;
   index: int;
@@ -40,6 +42,7 @@ type onEndReachedInfo = {
 }
 
 external make :
+  ?ref:NativeElement.ref ->
   data:'item array ->
   renderItem:('item renderItemInfo -> React.element) ->
   keyExtractor:('item -> int -> string) ->
